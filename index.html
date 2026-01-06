@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>지능형 감시 시스템 확장 설계 보고</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans KR', sans-serif; background-color: #0f172a; margin: 0; overflow: hidden; }
+        .slide { 
+            width: 1280px; height: 720px; background: white; color: #1e293b; 
+            display: none; position: absolute; top: 50%; left: 50%; 
+            transform: translate(-50%, -50%); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border-radius: 12px; overflow: hidden;
+        }
+        .slide.active { display: flex; flex-direction: column; animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        .header { height: 70px; background: linear-gradient(90deg, #1e3a8a 0%, #1e40af 100%); display: flex; align-items: center; padding: 0 40px; color: white; }
+        .content { flex: 1; padding: 30px 40px; display: flex; gap: 30px; overflow: hidden; }
+        .footer { height: 45px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; padding: 0 40px; font-size: 13px; color: #64748b; }
+        
+        /* 이미지 및 차트 영역 */
+        .img-container { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center; position: relative; }
+        .img-container img { width: 100%; height: 100%; object-fit: contain; }
+        .chart-label { position: absolute; top: 10px; left: 10px; background: rgba(30, 58, 138, 0.9); color: white; padding: 2px 10px; border-radius: 4px; font-size: 11px; font-weight: bold; z-index: 10; }
+
+        /* 텍스트 상세 영역 */
+        .text-side { flex: 1; display: flex; flex-direction: column; }
+        .text-side h2 { color: #1e3a8a; font-size: 1.7rem; font-weight: 700; margin-bottom: 1.2rem; border-left: 6px solid #3b82f6; padding-left: 15px; line-height: 1.2; }
+        
+        .info-card { background: #f8fafc; border-left: 4px solid #3b82f6; padding: 15px; border-radius: 0 8px 8px 0; margin-bottom: 15px; }
+        .bullet-list li { margin-bottom: 8px; position: relative; padding-left: 25px; font-size: 0.95rem; line-height: 1.5; color: #334155; }
+        .bullet-list li::before { content: "\f058"; font-family: "Font Awesome 6 Free"; font-weight: 900; position: absolute; left: 0; color: #3b82f6; top: 3px; }
+
+        .nav-hint { position: fixed; bottom: 15px; left: 50%; transform: translateX(-50%); color: rgba(255,255,255,0.4); font-size: 11px; z-index: 100; }
+    </style>
+</head>
+<body>
+
+    <!-- Slide 1: Title -->
+    <div class="slide active" id="slide-1">
+        <div class="header"><h1 class="text-xl font-bold">지능형 영상 감시 시스템 확장 설계 보고</h1></div>
+        <div class="flex-1 flex flex-col items-center justify-center text-center p-20 bg-slate-50">
+            <div class="mb-8 text-blue-700"><i class="fas fa-video text-9xl"></i></div>
+            <h2 class="text-5xl font-extrabold text-slate-900 mb-6 leading-tight">배경 모델링 및 객체 관계성 기반<br><span class="text-blue-700">실무 중심 지능형 감시 고도화</span></h2>
+            <p class="text-2xl text-slate-500 max-w-4xl">YOLO의 실사용 한계 보완을 위한 하이브리드 추적 및 상태 머신 아키텍처</p>
+        </div>
+        <div class="footer"><span>Slide 1 / 8</span><span>방향키(←, →)로 이동</span></div>
+    </div>
+
+    <!-- Slide 2: Practical Issues (4 Images) -->
+    <div class="slide" id="slide-2">
+        <div class="header"><h1 class="text-xl font-bold">실 사용 시 나타난 4대 주요 문제점</h1></div>
+        <div class="content">
+            <div class="text-side">
+                <h2>현장 운용 시 발생하는 검지 한계</h2>
+                <div class="info-card">
+                    <h3 class="font-bold text-blue-800 mb-1">1. 원거리 미인식 현상</h3>
+                    <p class="text-xs text-slate-600">객체 크기 축소에 따른 특징점 추출 한계로 인한 보행자 미인식.</p>
+                </div>
+                <div class="info-card" style="border-left-color: #10b981;">
+                    <h3 class="font-bold text-green-800 mb-1">2. 자세에 따른 미검지 현상</h3>
+                    <p class="text-xs text-slate-600">쓰러짐, 주저앉음 등 비정형 자세 시 Bounding Box 신뢰도 하락.</p>
+                </div>
+                <div class="info-card" style="border-left-color: #f59e0b;">
+                    <h3 class="font-bold text-yellow-800 mb-1">3. 비정형 물체 분리 및 미검지</h3>
+                    <p class="text-xs text-slate-600">쓰레기, 자재 등 미학습 물체가 보행자와 분리될 때 발생하는 인지 공백.</p>
+                </div>
+                <div class="info-card" style="border-left-color: #ef4444;">
+                    <h3 class="font-bold text-red-800 mb-1">4. 화재 발생 유형별 성능 저하</h3>
+                    <p class="text-xs text-slate-600">연기, 불꽃의 유동적 특성 및 환경 변화에 따른 화재 감지 불안정성.</p>
+                </div>
+            </div>
+            <div class="flex-1 grid grid-cols-2 gap-4">
+                <div class="img-container"><img src="원거리.png" alt="원거리"><span class="chart-label">원거리 미인식</span></div>
+                <div class="img-container"><img src="자세변화.png" alt="자세변화"><span class="chart-label">자세 변화 미검지</span></div>
+                <div class="img-container"><img src="비정형 물체 분리.png" alt="비정형 물체 분리"><span class="chart-label">비정형 물체 분리</span></div>
+                <div class="img-container"><img src="화제 검지.png" alt="화제 검지"><span class="chart-label">화재 감지 성능</span></div>
+            </div>
+        </div>
+        <div class="footer"><span>Slide 2 / 8</span></div>
+    </div>
+
+    <!-- Slide 3: Overall Flowchart -->
+    <div class="slide" id="slide-3">
+        <div class="header"><h1 class="text-xl font-bold">통합 해결 프로세스 (Overall Flow)</h1></div>
+        <div class="content">
+            <div class="img-container" style="width: 450px; flex-shrink: 0;">
+                <img src="전체 flowchart.svg" alt="전체 흐름도">
+                <span class="chart-label">전체 시스템 아키텍처</span>
+            </div>
+            <div class="text-side">
+                <h2>4단계 하이브리드 검지 체계</h2>
+                <p class="text-sm text-slate-600 mb-4">배경 차분과 AI 검지를 결합하여 실무적 문제를 해결합니다.</p>
+                <ul class="bullet-list">
+                    <li><strong>Level 1. 전처리:</strong> GMM 배경 생성과 YOLO 검지를 병렬 수행하며 환경 모드 판별.</li>
+                    <li><strong>Level 2. 배경 정책:</strong> Freeze Policy를 통해 정지 객체가 배경으로 흡수되는 현상 차단.</li>
+                    <li><strong>Level 3. 객체 관리:</strong> Continuous(사람)와 Discrete(물체)를 구분하고 PID로 추적 유지.</li>
+                    <li><strong>Level 4. 최종 판단:</strong> 객체 간 관계성 분석을 통해 무단투기 및 사고 이벤트 확정.</li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer"><span>Slide 3 / 8</span></div>
+    </div>
+
+    <!-- Slide 4: Level 1 Detail -->
+    <div class="slide" id="slide-4">
+        <div class="header"><h1 class="text-xl font-bold">Level 1: 환경 적응형 전처리 로직</h1></div>
+        <div class="content">
+            <div class="img-container" style="width: 450px; flex-shrink: 0;">
+                <img src="level1_input.svg" alt="레벨1 흐름도">
+                <span class="chart-label">IdentifyEnvMode Flow</span>
+            </div>
+            <div class="text-side">
+                <h2>환경 모드 판별 및 파라미터 최적화</h2>
+                <div class="info-card">
+                    <h3 class="font-bold text-blue-800 mb-1">환경 모드 판별 (IdentifyEnvMode)</h3>
+                    <p class="text-xs text-slate-600">히스토그램 분석을 통해 주간, 야간, 그리고 조도 급변 구간(Transition)을 실시간으로 감지합니다.</p>
+                </div>
+                <ul class="bullet-list">
+                    <li><strong>DAY:</strong> 표준 업데이트 주기 및 임계치 적용.</li>
+                    <li><strong>NIGHT:</strong> 저조도 보정 및 ChangeMask 민감도 하향 조정.</li>
+                    <li><strong>TRANSITION:</strong> 일출/일몰 구간 배경 업데이트 일시정지로 고스트 현상 방지.</li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer"><span>Slide 4 / 8</span></div>
+    </div>
+
+    <!-- Slide 5: Level 2 Detail -->
+    <div class="slide" id="slide-5">
+        <div class="header"><h1 class="text-xl font-bold">Level 2: 배경 업데이트 정책 (Freeze Policy)</h1></div>
+        <div class="content">
+            <div class="img-container" style="width: 450px; flex-shrink: 0;">
+                <img src="level2_background.svg" alt="레벨2 흐름도">
+                <span class="chart-label">Freeze Policy Flow</span>
+            </div>
+            <div class="text-side">
+                <h2>정지 객체 배경 흡수 방지 메커니즘</h2>
+                <div class="info-card" style="border-left-color: #ef4444;">
+                    <h3 class="font-bold text-red-800 mb-1">Freeze Policy (업데이트 금지 정책)</h3>
+                    <p class="text-xs text-slate-600">정지한 객체가 배경 영상으로 서서히 흡수되어 사라지는 현상을 막기 위해 해당 영역의 배경 갱신을 논리적으로 차단합니다.</p>
+                </div>
+                <ul class="bullet-list">
+                    <li>YOLO 검지 영역, Change Mask 영역, SSO 분류 영역을 업데이트 대상에서 제외.</li>
+                    <li>정지 보행자 및 장기 방치물의 영구적 검지 상태 유지 가능.</li>
+                    <li>배경 모델의 오염 방지를 통한 검지 신뢰도 향상.</li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer"><span>Slide 5 / 8</span></div>
+    </div>
+
+    <!-- Slide 6: Level 3 Detail -->
+    <div class="slide" id="slide-6">
+        <div class="header"><h1 class="text-xl font-bold">Level 3: 객체 분류 및 PID 관리</h1></div>
+        <div class="content">
+            <div class="img-container" style="width: 450px; flex-shrink: 0;">
+                <img src="level3_classification.svg" alt="레벨3 흐름도">
+                <span class="chart-label">Object Classification & PID Flow</span>
+            </div>
+            <div class="text-side">
+                <h2>원거리 및 자세 변화 문제 해결</h2>
+                <ul class="bullet-list">
+                    <li><strong>Continuous Object:</strong> YOLO가 원거리나 자세 때문에 인식을 놓쳐도, 배경 차분(Change Mask)이 추적을 이어받아 연속성 확보.</li>
+                    <li><strong>Discrete Object:</strong> YOLO가 모르는 비정형 물체를 독립 영역으로 관리하여 무단투기 감지의 기초 데이터로 활용.</li>
+                    <li><strong>PID (Persistent ID):</strong> 세션 변경이나 PTZ 회전 시에도 객체의 고유 ID를 유지하여 추적 단절 방지.</li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer"><span>Slide 6 / 8</span></div>
+    </div>
+
+    <!-- Slide 7: Level 4 Detail -->
+    <div class="slide" id="slide-7">
+        <div class="header"><h1 class="text-xl font-bold">Level 4: 관계 분석 및 SSO 상태 머신</h1></div>
+        <div class="content">
+            <div class="img-container" style="width: 450px; flex-shrink: 0;">
+                <img src="level4_SSOstate.svg" alt="레벨4 흐름도">
+                <span class="chart-label">Relationship & SSO State Flow</span>
+            </div>
+            <div class="text-side">
+                <h2>비정형 물체 분리 문제 해결</h2>
+                <ul class="bullet-list">
+                    <li><strong>Derived Object (파생 객체):</strong> 보행자로부터 분리된 물체를 식별하고 원본 ID와 링크하여 인과관계 증명.</li>
+                    <li><strong>SSO 상태 전이:</strong> CANDIDATE → ACTIVE → PENDING 과정을 통해 실제 방치물과 일시적 정지를 구분.</li>
+                    <li><strong>최종 이벤트 확정:</strong> 관계성 분석 결과를 바탕으로 무단투기 및 사고 상황을 최종 확정하여 알람 송출.</li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer"><span>Slide 7 / 8</span></div>
+    </div>
+
+    <!-- Slide 8: Future Research -->
+    <div class="slide" id="slide-8">
+        <div class="header"><h1 class="text-xl font-bold">향후 과제 및 기술 고도화 로드맵</h1></div>
+        <div class="content">
+            <div class="text-side">
+                <h2>의미론적 배경 추정 및 최신 트래킹 연구</h2>
+                <div class="space-y-4">
+                    <div class="p-4 bg-blue-50 border-l-4 border-blue-500 rounded shadow-sm">
+                        <p class="font-bold text-sm text-blue-800">1. Semantic Background Estimation (의미론적 배경 추정)</p>
+                        <p class="text-xs text-slate-600 mt-1">단순 픽셀 변화가 아닌, 배경의 '의미(도로, 인도, 화단 등)'를 파악하여 객체의 행동 적절성을 판단하는 <strong>Context-aware</strong> 검지 방식 연구.</p>
+                    </div>
+                    <div class="p-4 bg-green-50 border-l-4 border-green-500 rounded shadow-sm">
+                        <p class="font-bold text-sm text-green-800">2. ByteTrack & 최신 다중 객체 추적</p>
+                        <p class="text-xs text-slate-600 mt-1">저신뢰도 검출 결과까지 활용하는 최신 트래킹 기법을 분석하여 원거리/자세 변화 구간의 추적 연속성 극대화.</p>
+                    </div>
+                    <div class="p-4 bg-purple-50 border-l-4 border-purple-500 rounded shadow-sm">
+                        <p class="font-bold text-sm text-purple-800">3. 화재 감지 예외 처리 고도화</p>
+                        <p class="text-xs text-slate-600 mt-1">연기/불꽃의 유동적 특성을 별도의 동적 필터로 분류하여 본 설계의 Discrete Object 루틴에 통합하는 연구 수행.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="text-side flex flex-col justify-center items-center bg-slate-800 text-white rounded-xl p-8">
+                <i class="fas fa-rocket text-6xl mb-6 text-blue-400"></i>
+                <h3 class="text-xl font-bold mb-4">Next Step: Intelligence Update</h3>
+                <p class="text-sm text-center opacity-80 leading-relaxed">
+                    단순 임계치 기반의 설계를 넘어,<br>배경의 '의미'를 이해하는 최신 아키텍처로<br>본 시스템을 업데이트하겠습니다.
+                </p>
+            </div>
+        </div>
+        <div class="footer"><span>Slide 8 / 8</span><span>발표를 마치겠습니다. 감사합니다.</span></div>
+    </div>
+
+    <div class="nav-hint">방향키(←, →) 또는 클릭으로 슬라이드 이동</div>
+
+    <script>
+        let currentSlide = 1;
+        const totalSlides = 8;
+
+        function showSlide(n) {
+            document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
+            document.getElementById('slide-' + n).classList.add('active');
+            currentSlide = n;
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') {
+                if (currentSlide < totalSlides) showSlide(currentSlide + 1);
+            } else if (e.key === 'ArrowLeft') {
+                if (currentSlide > 1) showSlide(currentSlide - 1);
+            }
+        });
+
+        document.body.addEventListener('click', (e) => {
+            if (e.clientX > window.innerWidth / 2) {
+                if (currentSlide < totalSlides) showSlide(currentSlide + 1);
+            } else {
+                if (currentSlide > 1) showSlide(currentSlide - 1);
+            }
+        });
+    </script>
+</body>
+</html>
